@@ -98,7 +98,7 @@ set_medical_style()
 st.markdown("""
 <div class="main-header">
     <h1>📘 Let's Learn Medical Vocabulary with Gesner – Book 2</h1>
-    <p>20 interactive lessons | Medical terms | Acronyms | Abbreviations | Audio support</p>
+    <p>20 interactive lessons | Medical terms | Acronyms | Abbreviations | Audio support for word + explanation</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -128,162 +128,196 @@ with st.sidebar:
         st.session_state.authenticated = False
         st.rerun()
 
-# ========== LARGE BASE LISTS ==========
-# We create large lists (≥ 1000 items) for medical terms, acronyms, abbreviations.
-# Then we slice 50 items per lesson (offset by lesson number).
-# This ensures all lessons are different.
+# ========== LARGE BASE LISTS WITH EXPLANATIONS ==========
+# We create dictionaries: term -> explanation
+# For simplicity, we generate explanations for common terms.
+# For the extended dummy terms, we give a generic explanation.
 
-# Medical terms (general)
-medical_terms = [
-    "Abdominal pain", "Acute", "Allergy", "Anemia", "Angina", "Antibiotic", "Arrhythmia", "Arthritis",
-    "Asthma", "Asymptomatic", "Benign", "Biopsy", "Blood pressure", "Bradycardia", "Bronchitis",
-    "Cancer", "Cardiac arrest", "Cataract", "Cerebrovascular", "Chemotherapy", "Chronic", "Cirrhosis",
-    "Congenital", "Conjunctivitis", "Constipation", "Contusion", "Convulsion", "Coronary", "Cyst",
-    "Defibrillator", "Dehydration", "Dementia", "Diabetes", "Diagnosis", "Diarrhea", "Dyspnea",
-    "Echocardiogram", "Edema", "Embolism", "Endoscopy", "Epidural", "Epilepsy", "Erythema",
-    "Febrile", "Fibrillation", "Fibrosis", "Fistula", "Fracture", "Gangrene", "Gastritis",
-    "Gene therapy", "Gestation", "Glaucoma", "Gout", "Hematoma", "Hematuria", "Hemoglobin",
-    "Hemophilia", "Hemorrhage", "Hepatitis", "Hernia", "Hypertension", "Hypotension", "Hypoxia",
-    "Immunization", "Incision", "Infarction", "Infection", "Inflammation", "Influenza", "Insomnia",
-    "Ischemia", "Jaundice", "Laceration", "Laparoscopy", "Lesion", "Leukemia", "Lipid", "Lumbar",
-    "Malaria", "Malignant", "Mastectomy", "Melanoma", "Menopause", "Metastasis", "Morbidity",
-    "Mortality", "MRI", "Nausea", "Necrosis", "Neoplasm", "Neurology", "Neuropathy", "Nosocomial",
-    "Obesity", "Oncology", "Osteoporosis", "Otitis", "Palliative", "Palpitation", "Paralysis",
-    "Parenteral", "Pathogen", "Pericarditis", "Peritonitis", "Plaque", "Platelet", "Pneumonia",
-    "Polyuria", "Prognosis", "Prolapse", "Prosthesis", "Pruritus", "Psychosis", "Pulmonary",
-    "Radiotherapy", "Rash", "Rehabilitation", "Remission", "Renal", "Rheumatoid", "Sarcoma",
-    "Sepsis", "Septic", "Shock", "Sinusitis", "Sprain", "Stenosis", "Stent", "Stomatitis",
-    "Stroke", "Syncope", "Tachycardia", "Thrombosis", "Tinnitus", "Toxicity", "Trauma",
-    "Tuberculosis", "Ulcer", "Uremia", "Urology", "Vaccine", "Varicose", "Vertigo", "Viral",
-    "Zoonosis"
-]
+# Medical terms with explanations (core set)
+term_explanations = {
+    "Abdominal pain": "Pain felt in the area between the chest and pelvis, often related to digestive organs.",
+    "Acute": "A condition that comes on suddenly and is usually severe, but short in duration.",
+    "Allergy": "An immune system reaction to a substance that is normally harmless, such as pollen or certain foods.",
+    "Anemia": "A condition where the body lacks enough healthy red blood cells to carry adequate oxygen to tissues.",
+    "Angina": "Chest pain caused by reduced blood flow to the heart muscle.",
+    "Antibiotic": "A medicine used to treat bacterial infections by killing or stopping the growth of bacteria.",
+    "Arrhythmia": "An irregular heartbeat, which can be too fast, too slow, or erratic.",
+    "Arthritis": "Inflammation of one or more joints, causing pain and stiffness.",
+    "Asthma": "A chronic lung disease that inflames and narrows the airways, causing difficulty breathing.",
+    "Asymptomatic": "Presenting no symptoms of a disease, even though the disease may be present.",
+    "Benign": "Non-cancerous; a growth or tumor that does not spread to other parts of the body.",
+    "Biopsy": "The removal of a small piece of tissue for examination under a microscope to diagnose disease.",
+    "Blood pressure": "The force of blood pushing against the walls of the arteries as the heart pumps.",
+    "Bradycardia": "A slower than normal heart rate, typically below 60 beats per minute.",
+    "Bronchitis": "Inflammation of the bronchial tubes, often causing cough and mucus production.",
+    "Cancer": "A disease where abnormal cells divide uncontrollably and can invade other tissues.",
+    "Cardiac arrest": "Sudden loss of heart function, breathing, and consciousness, often fatal if not treated.",
+    "Cataract": "Clouding of the lens of the eye, leading to decreased vision.",
+    "Cerebrovascular": "Relating to the blood supply to the brain.",
+    "Chemotherapy": "Treatment of cancer using powerful drugs that kill rapidly dividing cells.",
+    "Chronic": "A condition that persists over a long period, often for years.",
+    "Cirrhosis": "Late-stage scarring of the liver caused by many forms of liver diseases.",
+    "Congenital": "A condition present from birth, whether inherited or caused by environment.",
+    "Conjunctivitis": "Inflammation of the conjunctiva of the eye, commonly called pink eye.",
+    "Constipation": "Infrequent or difficult bowel movements.",
+    "Contusion": "A bruise; injury to tissues with bleeding but no break in the skin.",
+    "Convulsion": "A sudden, violent, irregular movement of the body caused by uncontrolled muscle contractions.",
+    "Coronary": "Relating to the arteries that supply blood to the heart.",
+    "Cyst": "An abnormal sac-like structure filled with fluid or semi-solid material.",
+    "Defibrillator": "A device that delivers an electric shock to the heart to restore normal rhythm.",
+    "Dehydration": "Excessive loss of body water, leading to imbalance of minerals and fluids.",
+    "Dementia": "A decline in cognitive function severe enough to interfere with daily life.",
+    "Diabetes": "A disease where blood glucose levels are too high due to problems with insulin production or use.",
+    "Diagnosis": "The identification of a disease or condition based on signs, symptoms, and tests.",
+    "Diarrhea": "Frequent loose or watery bowel movements.",
+    "Dyspnea": "Difficulty or labored breathing.",
+    "Echocardiogram": "An ultrasound of the heart that shows its structure and function.",
+    "Edema": "Swelling caused by excess fluid trapped in the body's tissues.",
+    "Embolism": "A blockage in a blood vessel caused by a clot or other substance that travels from another site.",
+    "Endoscopy": "A procedure using a flexible tube with a camera to view internal organs.",
+    "Epidural": "An injection into the space around the spinal cord to numb the lower body.",
+    "Epilepsy": "A neurological disorder marked by recurrent seizures.",
+    "Erythema": "Redness of the skin caused by increased blood flow.",
+    "Febrile": "Feverish; related to having a fever.",
+    "Fibrillation": "Rapid, irregular contractions of the heart muscle fibers.",
+    "Fibrosis": "Thickening and scarring of connective tissue, often after injury.",
+    "Fistula": "An abnormal connection between two body parts, such as an organ and the skin.",
+    "Fracture": "A break in a bone.",
+    "Gangrene": "Death of body tissue due to lack of blood supply or infection.",
+    "Gastritis": "Inflammation of the stomach lining.",
+    "Gene therapy": "An experimental technique that uses genes to treat or prevent disease.",
+    "Gestation": "The period of development of a baby in the womb, from conception to birth.",
+    "Glaucoma": "A group of eye conditions that damage the optic nerve, often caused by high pressure.",
+    "Gout": "A form of arthritis characterized by severe pain, redness, and tenderness in joints.",
+    "Hematoma": "A localized collection of blood outside blood vessels, usually clotted.",
+    "Hematuria": "Blood in the urine.",
+    "Hemoglobin": "The protein in red blood cells that carries oxygen.",
+    "Hemophilia": "A bleeding disorder where blood does not clot normally.",
+    "Hemorrhage": "Bleeding, especially severe or profuse.",
+    "Hepatitis": "Inflammation of the liver, often caused by a virus.",
+    "Hernia": "A condition where an organ pushes through an opening in the tissue that holds it in place.",
+    "Hypertension": "High blood pressure, a chronic condition that increases risk of heart disease.",
+    "Hypotension": "Low blood pressure, which can cause dizziness or fainting.",
+    "Hypoxia": "Low oxygen levels in body tissues.",
+    "Immunization": "The process of becoming protected against a disease, usually by a vaccine.",
+    "Incision": "A cut made during surgery.",
+    "Infarction": "Tissue death due to lack of blood supply.",
+    "Infection": "Invasion of the body by harmful microorganisms.",
+    "Inflammation": "The body's response to injury or infection, characterized by redness, heat, swelling, and pain.",
+    "Influenza": "A viral infection that attacks the respiratory system, commonly called the flu.",
+    "Insomnia": "Difficulty falling or staying asleep.",
+    "Ischemia": "Reduced blood flow to a tissue, leading to lack of oxygen.",
+    "Jaundice": "Yellowing of the skin and eyes due to high bilirubin levels.",
+    "Laceration": "A deep cut or tear in the skin.",
+    "Laparoscopy": "A surgical procedure that uses a camera inserted through small incisions.",
+    "Lesion": "An area of abnormal tissue, such as a wound, ulcer, or tumor.",
+    "Leukemia": "Cancer of the body's blood-forming tissues, including bone marrow.",
+    "Lipid": "A fat or fat-like substance found in the blood.",
+    "Lumbar": "Relating to the lower part of the back.",
+    "Malaria": "A mosquito-borne infectious disease causing fever, chills, and flu-like illness.",
+    "Malignant": "Cancerous; able to spread to other parts of the body.",
+    "Mastectomy": "Surgery to remove all or part of the breast.",
+    "Melanoma": "The most serious type of skin cancer.",
+    "Menopause": "The time in a woman's life when menstrual periods permanently stop.",
+    "Metastasis": "The spread of cancer from one part of the body to another.",
+    "Morbidity": "The condition of being diseased; the rate of disease in a population.",
+    "Mortality": "The state of being subject to death; death rate.",
+    "MRI": "Magnetic resonance imaging; a technique that uses magnetic fields to produce detailed images of organs.",
+    "Nausea": "A feeling of sickness with an urge to vomit.",
+    "Necrosis": "Death of body tissue.",
+    "Neoplasm": "An abnormal growth of tissue, which may be benign or malignant.",
+    "Neurology": "The branch of medicine dealing with disorders of the nervous system.",
+    "Neuropathy": "Damage or dysfunction of one or more nerves, causing numbness or weakness.",
+    "Nosocomial": "An infection acquired in a hospital setting.",
+    "Obesity": "Abnormal or excessive fat accumulation that presents a health risk.",
+    "Oncology": "The study and treatment of cancer.",
+    "Osteoporosis": "A condition where bones become weak and brittle.",
+    "Otitis": "Inflammation of the ear.",
+    "Palliative": "Care that focuses on relieving symptoms without curing the disease.",
+    "Palpitation": "A sensation that the heart is racing or pounding.",
+    "Paralysis": "Loss of muscle function in part of the body.",
+    "Parenteral": "Administered outside the digestive tract, usually by injection.",
+    "Pathogen": "A microorganism that causes disease.",
+    "Pericarditis": "Inflammation of the sac around the heart.",
+    "Peritonitis": "Inflammation of the abdominal lining.",
+    "Plaque": "A fatty deposit on artery walls.",
+    "Platelet": "A small blood cell that helps clotting.",
+    "Pneumonia": "Infection that inflames air sacs in the lungs.",
+    "Polyuria": "Excessive urination.",
+    "Prognosis": "The likely course of a disease.",
+    "Prolapse": "The falling or slipping of an organ from its normal position.",
+    "Prosthesis": "An artificial device that replaces a missing body part.",
+    "Pruritus": "Itching.",
+    "Psychosis": "A mental disorder where a person loses contact with reality.",
+    "Pulmonary": "Relating to the lungs.",
+    "Radiotherapy": "The use of high-energy radiation to kill cancer cells.",
+    "Rash": "A widespread eruption of lesions on the skin.",
+    "Rehabilitation": "The process of restoring function through therapy.",
+    "Remission": "A period when disease symptoms are reduced or absent.",
+    "Renal": "Relating to the kidneys.",
+    "Rheumatoid": "An autoimmune disease causing joint inflammation.",
+    "Sarcoma": "A type of cancer that arises from connective tissues.",
+    "Sepsis": "A life-threatening response to infection that can cause organ failure.",
+    "Septic": "Infected by bacteria.",
+    "Shock": "A critical condition caused by inadequate blood flow to organs.",
+    "Sinusitis": "Inflammation of the sinuses.",
+    "Sprain": "Stretching or tearing of ligaments.",
+    "Stenosis": "Narrowing of a passage in the body.",
+    "Stent": "A small mesh tube used to hold open arteries.",
+    "Stomatitis": "Inflammation of the mouth and lips.",
+    "Stroke": "A sudden interruption of blood supply to part of the brain.",
+    "Syncope": "Fainting; temporary loss of consciousness.",
+    "Tachycardia": "A fast heart rate, usually over 100 beats per minute.",
+    "Thrombosis": "Formation of a blood clot inside a blood vessel.",
+    "Tinnitus": "Ringing or buzzing in the ears.",
+    "Toxicity": "The degree to which a substance can harm an organism.",
+    "Trauma": "Physical injury or wound.",
+    "Tuberculosis": "A bacterial infection that mainly affects the lungs.",
+    "Ulcer": "An open sore on an internal or external surface.",
+    "Uremia": "A condition caused by kidney failure, with high levels of urea in blood.",
+    "Urology": "The branch of medicine dealing with the urinary system.",
+    "Vaccine": "A biological preparation that provides immunity to a disease.",
+    "Varicose": "Swollen, twisted veins, usually in the legs.",
+    "Vertigo": "A sensation of spinning dizziness.",
+    "Viral": "Caused by a virus.",
+    "Zoonosis": "A disease that can be transmitted from animals to humans."
+}
 
-# Add more to reach >1000
-for i in range(1, 500):
-    medical_terms.append(f"Medical term {i}")
+# For dummy terms, we'll generate a generic explanation
+def get_term_explanation(term):
+    if term in term_explanations:
+        return term_explanations[term]
+    else:
+        return f"{term} is a medical term used in clinical practice. For a precise definition, consult a medical dictionary."
 
-# Acronyms (common medical acronyms)
-acronyms = [
-    "AIDS (Acquired Immunodeficiency Syndrome)", "ALS (Amyotrophic Lateral Sclerosis)",
-    "AMI (Acute Myocardial Infarction)", "BID (Twice a day)", "BMI (Body Mass Index)",
-    "BP (Blood Pressure)", "BPD (Bronchopulmonary Dysplasia)", "BUN (Blood Urea Nitrogen)",
-    "CA (Cancer)", "CAD (Coronary Artery Disease)", "CBC (Complete Blood Count)",
-    "CCU (Cardiac Care Unit)", "CHF (Congestive Heart Failure)", "COPD (Chronic Obstructive Pulmonary Disease)",
-    "CPAP (Continuous Positive Airway Pressure)", "CPR (Cardiopulmonary Resuscitation)",
-    "CSF (Cerebrospinal Fluid)", "CT (Computed Tomography)", "CVA (Cerebrovascular Accident)",
-    "CXR (Chest X-Ray)", "D&C (Dilation and Curettage)", "DVT (Deep Vein Thrombosis)",
-    "Dx (Diagnosis)", "ECG (Electrocardiogram)", "EEG (Electroencephalogram)",
-    "EHR (Electronic Health Record)", "EMR (Electronic Medical Record)", "EPS (Electrophysiology Study)",
-    "ER (Emergency Room)", "ESR (Erythrocyte Sedimentation Rate)", "ESRD (End Stage Renal Disease)",
-    "FDA (Food and Drug Administration)", "GABA (Gamma-Aminobutyric Acid)", "GERD (Gastroesophageal Reflux Disease)",
-    "GI (Gastrointestinal)", "GU (Genitourinary)", "H&P (History and Physical)", "HAV (Hepatitis A Virus)",
-    "HBV (Hepatitis B Virus)", "HCV (Hepatitis C Virus)", "HIV (Human Immunodeficiency Virus)",
-    "HR (Heart Rate)", "HSV (Herpes Simplex Virus)", "HTN (Hypertension)", "IBD (Inflammatory Bowel Disease)",
-    "IBS (Irritable Bowel Syndrome)", "ICU (Intensive Care Unit)", "IM (Intramuscular)",
-    "INR (International Normalized Ratio)", "IPPB (Intermittent Positive Pressure Breathing)",
-    "IU (International Units)", "IV (Intravenous)", "IVP (Intravenous Pyelogram)", "KUB (Kidney, Ureter, Bladder)",
-    "L&D (Labor and Delivery)", "LFT (Liver Function Test)", "LP (Lumbar Puncture)", "MD (Medical Doctor)",
-    "MI (Myocardial Infarction)", "MRI (Magnetic Resonance Imaging)", "MRSA (Methicillin-resistant Staphylococcus aureus)",
-    "MS (Multiple Sclerosis)", "NG (Nasogastric)", "NICU (Neonatal Intensive Care Unit)", "NPO (Nothing by mouth)",
-    "NSAID (Nonsteroidal Anti-inflammatory Drug)", "O&P (Ova and Parasites)", "OB (Obstetrics)",
-    "OCD (Obsessive-Compulsive Disorder)", "OD (Right eye)", "OR (Operating Room)", "OS (Left eye)",
-    "OT (Occupational Therapy)", "OTC (Over-the-counter)", "OU (Both eyes)", "PCP (Primary Care Physician)",
-    "PET (Positron Emission Tomography)", "PID (Pelvic Inflammatory Disease)", "PICC (Peripherally Inserted Central Catheter)",
-    "PKU (Phenylketonuria)", "PMH (Past Medical History)", "PMS (Premenstrual Syndrome)", "PPD (Purified Protein Derivative)",
-    "PR (Per rectum)", "PRN (As needed)", "PSA (Prostate-Specific Antigen)", "PT (Physical Therapy)",
-    "PTH (Parathyroid Hormone)", "PTSD (Post-Traumatic Stress Disorder)", "PUD (Peptic Ulcer Disease)",
-    "QID (Four times a day)", "RA (Rheumatoid Arthritis)", "RBC (Red Blood Cell)", "RDS (Respiratory Distress Syndrome)",
-    "RF (Rheumatoid Factor)", "RICE (Rest, Ice, Compression, Elevation)", "RLQ (Right Lower Quadrant)",
-    "RN (Registered Nurse)", "ROM (Range of Motion)", "ROS (Review of Systems)", "RR (Respiratory Rate)",
-    "RSV (Respiratory Syncytial Virus)", "Rx (Prescription)", "SIDS (Sudden Infant Death Syndrome)",
-    "SOB (Shortness of Breath)", "SPF (Sun Protection Factor)", "STD (Sexually Transmitted Disease)",
-    "TIA (Transient Ischemic Attack)", "TID (Three times a day)", "TPR (Temperature, Pulse, Respiration)",
-    "TSH (Thyroid Stimulating Hormone)", "TURP (Transurethral Resection of Prostate)", "UA (Urinalysis)",
-    "URI (Upper Respiratory Infection)", "UTI (Urinary Tract Infection)", "VDRL (Venereal Disease Research Laboratory)",
-    "WBC (White Blood Cell)", "WNL (Within Normal Limits)", "XRT (Radiation Therapy)"
-]
-# Extend to >1000
-for i in range(1, 500):
-    acronyms.append(f"ACR{i} (Acronym {i})")
+# For acronyms, we provide explanation based on the full form
+def get_acronym_explanation(acro):
+    # acro format: "AIDS (Acquired Immunodeficiency Syndrome)"
+    if "(" in acro:
+        full = acro.split("(")[1].rstrip(")")
+        return f"{full}. {full} is a medical condition or term."
+    else:
+        return f"{acro} is a medical acronym. Consult a medical dictionary for details."
 
-# Abbreviations
-abbreviations = [
-    "AA (Alcoholics Anonymous)", "ABG (Arterial Blood Gas)", "AC (Before meals)", "ACLS (Advanced Cardiac Life Support)",
-    "ADL (Activities of Daily Living)", "ADHD (Attention Deficit Hyperactivity Disorder)", "AF (Atrial Fibrillation)",
-    "AHA (American Heart Association)", "AKA (Above Knee Amputation)", "ALS (Advanced Life Support)",
-    "AMA (Against Medical Advice)", "AMI (Acute Myocardial Infarction)", "ANA (Antinuclear Antibody)",
-    "AP (Anterior-Posterior)", "APAP (Acetaminophen)", "ARDS (Acute Respiratory Distress Syndrome)",
-    "ARF (Acute Renal Failure)", "ASAP (As Soon As Possible)", "ASD (Atrial Septal Defect)",
-    "AST (Aspartate Aminotransferase)", "AV (Atrioventricular)", "BBB (Bundle Branch Block)",
-    "BC (Bone Conductivity)", "BCG (Bacille Calmette-Guérin)", "BKA (Below Knee Amputation)",
-    "BLS (Basic Life Support)", "BM (Bowel Movement)", "BMD (Bone Mineral Density)", "BMR (Basal Metabolic Rate)",
-    "BPH (Benign Prostatic Hyperplasia)", "BUN (Blood Urea Nitrogen)", "BX (Biopsy)", "C (Celsius)",
-    "C&S (Culture and Sensitivity)", "CABG (Coronary Artery Bypass Graft)", "CAD (Coronary Artery Disease)",
-    "CAP (Community-Acquired Pneumonia)", "CBC (Complete Blood Count)", "CBR (Complete Bed Rest)",
-    "CC (Chief Complaint)", "CCU (Coronary Care Unit)", "CF (Cystic Fibrosis)", "CHF (Congestive Heart Failure)",
-    "CKD (Chronic Kidney Disease)", "CNS (Central Nervous System)", "CO (Carbon Monoxide)",
-    "COPD (Chronic Obstructive Pulmonary Disease)", "CP (Cerebral Palsy)", "CPK (Creatine Phosphokinase)",
-    "CPR (Cardiopulmonary Resuscitation)", "CRF (Chronic Renal Failure)", "CSF (Cerebrospinal Fluid)",
-    "CT (Computed Tomography)", "CVA (Cerebrovascular Accident)", "CVP (Central Venous Pressure)",
-    "D&C (Dilation and Curettage)", "D5W (5% Dextrose in Water)", "DBP (Diastolic Blood Pressure)",
-    "DIC (Disseminated Intravascular Coagulation)", "DJD (Degenerative Joint Disease)", "DM (Diabetes Mellitus)",
-    "DNA (Deoxyribonucleic Acid)", "DOE (Dyspnea on Exertion)", "DPT (Diphtheria, Pertussis, Tetanus)",
-    "DTR (Deep Tendon Reflex)", "DVT (Deep Vein Thrombosis)", "Dx (Diagnosis)", "ECG (Electrocardiogram)",
-    "ECT (Electroconvulsive Therapy)", "ED (Emergency Department)", "EEG (Electroencephalogram)",
-    "EENT (Eye, Ear, Nose, Throat)", "EKG (Electrocardiogram)", "EMG (Electromyogram)",
-    "ERCP (Endoscopic Retrograde Cholangiopancreatography)", "ESR (Erythrocyte Sedimentation Rate)",
-    "ETOH (Alcohol)", "FBS (Fasting Blood Sugar)", "FDA (Food and Drug Administration)",
-    "FEV1 (Forced Expiratory Volume in 1 second)", "FHR (Fetal Heart Rate)", "FNA (Fine Needle Aspiration)",
-    "FVC (Forced Vital Capacity)", "GB (Gallbladder)", "GFR (Glomerular Filtration Rate)",
-    "GI (Gastrointestinal)", "GP (General Practitioner)", "GU (Genitourinary)", "H&P (History and Physical)",
-    "HA (Headache)", "Hb (Hemoglobin)", "Hct (Hematocrit)", "HDL (High Density Lipoprotein)",
-    "HIV (Human Immunodeficiency Virus)", "HR (Heart Rate)", "HRT (Hormone Replacement Therapy)",
-    "HSV (Herpes Simplex Virus)", "HTN (Hypertension)", "ICP (Intracranial Pressure)",
-    "ICU (Intensive Care Unit)", "ID (Intradermal)", "Ig (Immunoglobulin)", "IM (Intramuscular)",
-    "INR (International Normalized Ratio)", "IP (Intraperitoneal)", "IT (Intrathecal)", "IU (International Units)",
-    "IUD (Intrauterine Device)", "IV (Intravenous)", "IVP (Intravenous Push)", "K (Potassium)",
-    "L&D (Labor and Delivery)", "LFT (Liver Function Test)", "LLQ (Left Lower Quadrant)",
-    "LOC (Loss of Consciousness)", "LP (Lumbar Puncture)", "LUQ (Left Upper Quadrant)", "LV (Left Ventricle)",
-    "MCH (Mean Corpuscular Hemoglobin)", "MCHC (Mean Corpuscular Hemoglobin Concentration)",
-    "MCV (Mean Corpuscular Volume)", "MD (Medical Doctor)", "MI (Myocardial Infarction)",
-    "MICU (Medical Intensive Care Unit)", "MMR (Measles, Mumps, Rubella)", "MRI (Magnetic Resonance Imaging)",
-    "MRSA (Methicillin-resistant Staphylococcus aureus)", "MS (Multiple Sclerosis)", "MVA (Motor Vehicle Accident)",
-    "Na (Sodium)", "NICU (Neonatal Intensive Care Unit)", "NKDA (No Known Drug Allergies)",
-    "NPO (Nothing by mouth)", "NSAID (Nonsteroidal Anti-inflammatory Drug)", "NSR (Normal Sinus Rhythm)",
-    "O&P (Ova and Parasites)", "OB (Obstetrics)", "OD (Right eye)", "OR (Operating Room)",
-    "OS (Left eye)", "OT (Occupational Therapy)", "OTC (Over-the-counter)", "OU (Both eyes)",
-    "P (Pulse)", "PALS (Pediatric Advanced Life Support)", "PCA (Patient Controlled Analgesia)",
-    "PCP (Primary Care Physician)", "PDA (Patent Ductus Arteriosus)", "PE (Physical Examination)",
-    "PEEP (Positive End-Expiratory Pressure)", "PET (Positron Emission Tomography)", "PICC (Peripherally Inserted Central Catheter)",
-    "PID (Pelvic Inflammatory Disease)", "PICU (Pediatric Intensive Care Unit)", "PKU (Phenylketonuria)",
-    "PMH (Past Medical History)", "PMS (Premenstrual Syndrome)", "PO (By mouth)", "PPD (Purified Protein Derivative)",
-    "PR (Per rectum)", "PRN (As needed)", "PSA (Prostate-Specific Antigen)", "PT (Physical Therapy)",
-    "PTH (Parathyroid Hormone)", "PTT (Partial Thromboplastin Time)", "PUD (Peptic Ulcer Disease)",
-    "Q2h (Every 2 hours)", "QAM (Every morning)", "QHS (Every night)", "QID (Four times a day)",
-    "QOD (Every other day)", "R (Respiration)", "RA (Rheumatoid Arthritis)", "RBC (Red Blood Cell)",
-    "RDS (Respiratory Distress Syndrome)", "RF (Rheumatoid Factor)", "RICE (Rest, Ice, Compression, Elevation)",
-    "RLQ (Right Lower Quadrant)", "RN (Registered Nurse)", "RNA (Ribonucleic Acid)", "ROM (Range of Motion)",
-    "ROS (Review of Systems)", "RR (Respiratory Rate)", "RSV (Respiratory Syncytial Virus)",
-    "RT (Respiratory Therapy)", "RUQ (Right Upper Quadrant)", "Rx (Prescription)", "S (Without)",
-    "SIDS (Sudden Infant Death Syndrome)", "SLE (Systemic Lupus Erythematosus)", "SOB (Shortness of Breath)",
-    "SPF (Sun Protection Factor)", "SSRI (Selective Serotonin Reuptake Inhibitor)", "STD (Sexually Transmitted Disease)",
-    "SVT (Supraventricular Tachycardia)", "T (Temperature)", "T&A (Tonsillectomy and Adenoidectomy)",
-    "TIA (Transient Ischemic Attack)", "TID (Three times a day)", "TKO (To Keep Open)", "TPN (Total Parenteral Nutrition)",
-    "TPR (Temperature, Pulse, Respiration)", "TSH (Thyroid Stimulating Hormone)", "TURP (Transurethral Resection of Prostate)",
-    "Tx (Treatment)", "UA (Urinalysis)", "UAC (Umbilical Artery Catheter)", "UGI (Upper Gastrointestinal)",
-    "URI (Upper Respiratory Infection)", "UTI (Urinary Tract Infection)", "UVC (Umbilical Venous Catheter)",
-    "VDRL (Venereal Disease Research Laboratory)", "VSD (Ventricular Septal Defect)", "WBC (White Blood Cell)",
-    "WNL (Within Normal Limits)", "XRT (Radiation Therapy)"
-]
-# Extend to >1000
-for i in range(1, 500):
-    abbreviations.append(f"ABBR{i} (Abbreviation {i})")
+# For abbreviations, similar
+def get_abbreviation_explanation(abbr):
+    if "(" in abbr:
+        full = abbr.split("(")[1].rstrip(")")
+        return f"{full}. This is a standard medical abbreviation."
+    else:
+        return f"{abbr} is a medical abbreviation used in healthcare."
 
-# Function to get 50 items for a lesson from a base list
+# Build the base lists as before (extended)
+medical_terms = list(term_explanations.keys()) + [f"Medical term {i}" for i in range(1, 500)]
+acronyms = ["AIDS (Acquired Immunodeficiency Syndrome)", "ALS (Amyotrophic Lateral Sclerosis)", "AMI (Acute Myocardial Infarction)", "BID (Twice a day)", "BMI (Body Mass Index)", "BP (Blood Pressure)", "BPD (Bronchopulmonary Dysplasia)", "BUN (Blood Urea Nitrogen)", "CA (Cancer)", "CAD (Coronary Artery Disease)", "CBC (Complete Blood Count)", "CCU (Cardiac Care Unit)", "CHF (Congestive Heart Failure)", "COPD (Chronic Obstructive Pulmonary Disease)", "CPAP (Continuous Positive Airway Pressure)", "CPR (Cardiopulmonary Resuscitation)", "CSF (Cerebrospinal Fluid)", "CT (Computed Tomography)", "CVA (Cerebrovascular Accident)", "CXR (Chest X-Ray)", "D&C (Dilation and Curettage)", "DVT (Deep Vein Thrombosis)", "Dx (Diagnosis)", "ECG (Electrocardiogram)", "EEG (Electroencephalogram)", "EHR (Electronic Health Record)", "EMR (Electronic Medical Record)", "EPS (Electrophysiology Study)", "ER (Emergency Room)", "ESR (Erythrocyte Sedimentation Rate)", "ESRD (End Stage Renal Disease)", "FDA (Food and Drug Administration)", "GABA (Gamma-Aminobutyric Acid)", "GERD (Gastroesophageal Reflux Disease)", "GI (Gastrointestinal)", "GU (Genitourinary)", "H&P (History and Physical)", "HAV (Hepatitis A Virus)", "HBV (Hepatitis B Virus)", "HCV (Hepatitis C Virus)", "HIV (Human Immunodeficiency Virus)", "HR (Heart Rate)", "HSV (Herpes Simplex Virus)", "HTN (Hypertension)", "IBD (Inflammatory Bowel Disease)", "IBS (Irritable Bowel Syndrome)", "ICU (Intensive Care Unit)", "IM (Intramuscular)", "INR (International Normalized Ratio)", "IPPB (Intermittent Positive Pressure Breathing)", "IU (International Units)", "IV (Intravenous)", "IVP (Intravenous Pyelogram)", "KUB (Kidney, Ureter, Bladder)", "L&D (Labor and Delivery)", "LFT (Liver Function Test)", "LP (Lumbar Puncture)", "MD (Medical Doctor)", "MI (Myocardial Infarction)", "MRI (Magnetic Resonance Imaging)", "MRSA (Methicillin-resistant Staphylococcus aureus)", "MS (Multiple Sclerosis)", "NG (Nasogastric)", "NICU (Neonatal Intensive Care Unit)", "NPO (Nothing by mouth)", "NSAID (Nonsteroidal Anti-inflammatory Drug)", "O&P (Ova and Parasites)", "OB (Obstetrics)", "OCD (Obsessive-Compulsive Disorder)", "OD (Right eye)", "OR (Operating Room)", "OS (Left eye)", "OT (Occupational Therapy)", "OTC (Over-the-counter)", "OU (Both eyes)", "PCP (Primary Care Physician)", "PET (Positron Emission Tomography)", "PID (Pelvic Inflammatory Disease)", "PICC (Peripherally Inserted Central Catheter)", "PKU (Phenylketonuria)", "PMH (Past Medical History)", "PMS (Premenstrual Syndrome)", "PPD (Purified Protein Derivative)", "PR (Per rectum)", "PRN (As needed)", "PSA (Prostate-Specific Antigen)", "PT (Physical Therapy)", "PTH (Parathyroid Hormone)", "PTSD (Post-Traumatic Stress Disorder)", "PUD (Peptic Ulcer Disease)", "QID (Four times a day)", "RA (Rheumatoid Arthritis)", "RBC (Red Blood Cell)", "RDS (Respiratory Distress Syndrome)", "RF (Rheumatoid Factor)", "RICE (Rest, Ice, Compression, Elevation)", "RLQ (Right Lower Quadrant)", "RN (Registered Nurse)", "ROM (Range of Motion)", "ROS (Review of Systems)", "RR (Respiratory Rate)", "RSV (Respiratory Syncytial Virus)", "Rx (Prescription)", "SIDS (Sudden Infant Death Syndrome)", "SOB (Shortness of Breath)", "SPF (Sun Protection Factor)", "STD (Sexually Transmitted Disease)", "TIA (Transient Ischemic Attack)", "TID (Three times a day)", "TPR (Temperature, Pulse, Respiration)", "TSH (Thyroid Stimulating Hormone)", "TURP (Transurethral Resection of Prostate)", "UA (Urinalysis)", "URI (Upper Respiratory Infection)", "UTI (Urinary Tract Infection)", "VDRL (Venereal Disease Research Laboratory)", "WBC (White Blood Cell)", "WNL (Within Normal Limits)", "XRT (Radiation Therapy)"]
+acronyms += [f"ACR{i} (Acronym {i})" for i in range(1, 500)]
+
+abbreviations = ["AA (Alcoholics Anonymous)", "ABG (Arterial Blood Gas)", "AC (Before meals)", "ACLS (Advanced Cardiac Life Support)", "ADL (Activities of Daily Living)", "ADHD (Attention Deficit Hyperactivity Disorder)", "AF (Atrial Fibrillation)", "AHA (American Heart Association)", "AKA (Above Knee Amputation)", "ALS (Advanced Life Support)", "AMA (Against Medical Advice)", "AMI (Acute Myocardial Infarction)", "ANA (Antinuclear Antibody)", "AP (Anterior-Posterior)", "APAP (Acetaminophen)", "ARDS (Acute Respiratory Distress Syndrome)", "ARF (Acute Renal Failure)", "ASAP (As Soon As Possible)", "ASD (Atrial Septal Defect)", "AST (Aspartate Aminotransferase)", "AV (Atrioventricular)", "BBB (Bundle Branch Block)", "BC (Bone Conductivity)", "BCG (Bacille Calmette-Guérin)", "BKA (Below Knee Amputation)", "BLS (Basic Life Support)", "BM (Bowel Movement)", "BMD (Bone Mineral Density)", "BMR (Basal Metabolic Rate)", "BPH (Benign Prostatic Hyperplasia)", "BUN (Blood Urea Nitrogen)", "BX (Biopsy)", "C (Celsius)", "C&S (Culture and Sensitivity)", "CABG (Coronary Artery Bypass Graft)", "CAD (Coronary Artery Disease)", "CAP (Community-Acquired Pneumonia)", "CBC (Complete Blood Count)", "CBR (Complete Bed Rest)", "CC (Chief Complaint)", "CCU (Coronary Care Unit)", "CF (Cystic Fibrosis)", "CHF (Congestive Heart Failure)", "CKD (Chronic Kidney Disease)", "CNS (Central Nervous System)", "CO (Carbon Monoxide)", "COPD (Chronic Obstructive Pulmonary Disease)", "CP (Cerebral Palsy)", "CPK (Creatine Phosphokinase)", "CPR (Cardiopulmonary Resuscitation)", "CRF (Chronic Renal Failure)", "CSF (Cerebrospinal Fluid)", "CT (Computed Tomography)", "CVA (Cerebrovascular Accident)", "CVP (Central Venous Pressure)", "D&C (Dilation and Curettage)", "D5W (5% Dextrose in Water)", "DBP (Diastolic Blood Pressure)", "DIC (Disseminated Intravascular Coagulation)", "DJD (Degenerative Joint Disease)", "DM (Diabetes Mellitus)", "DNA (Deoxyribonucleic Acid)", "DOE (Dyspnea on Exertion)", "DPT (Diphtheria, Pertussis, Tetanus)", "DTR (Deep Tendon Reflex)", "DVT (Deep Vein Thrombosis)", "Dx (Diagnosis)", "ECG (Electrocardiogram)", "ECT (Electroconvulsive Therapy)", "ED (Emergency Department)", "EEG (Electroencephalogram)", "EENT (Eye, Ear, Nose, Throat)", "EKG (Electrocardiogram)", "EMG (Electromyogram)", "ERCP (Endoscopic Retrograde Cholangiopancreatography)", "ESR (Erythrocyte Sedimentation Rate)", "ETOH (Alcohol)", "FBS (Fasting Blood Sugar)", "FDA (Food and Drug Administration)", "FEV1 (Forced Expiratory Volume in 1 second)", "FHR (Fetal Heart Rate)", "FNA (Fine Needle Aspiration)", "FVC (Forced Vital Capacity)", "GB (Gallbladder)", "GFR (Glomerular Filtration Rate)", "GI (Gastrointestinal)", "GP (General Practitioner)", "GU (Genitourinary)", "H&P (History and Physical)", "HA (Headache)", "Hb (Hemoglobin)", "Hct (Hematocrit)", "HDL (High Density Lipoprotein)", "HIV (Human Immunodeficiency Virus)", "HR (Heart Rate)", "HRT (Hormone Replacement Therapy)", "HSV (Herpes Simplex Virus)", "HTN (Hypertension)", "ICP (Intracranial Pressure)", "ICU (Intensive Care Unit)", "ID (Intradermal)", "Ig (Immunoglobulin)", "IM (Intramuscular)", "INR (International Normalized Ratio)", "IP (Intraperitoneal)", "IT (Intrathecal)", "IU (International Units)", "IUD (Intrauterine Device)", "IV (Intravenous)", "IVP (Intravenous Push)", "K (Potassium)", "L&D (Labor and Delivery)", "LFT (Liver Function Test)", "LLQ (Left Lower Quadrant)", "LOC (Loss of Consciousness)", "LP (Lumbar Puncture)", "LUQ (Left Upper Quadrant)", "LV (Left Ventricle)", "MCH (Mean Corpuscular Hemoglobin)", "MCHC (Mean Corpuscular Hemoglobin Concentration)", "MCV (Mean Corpuscular Volume)", "MD (Medical Doctor)", "MI (Myocardial Infarction)", "MICU (Medical Intensive Care Unit)", "MMR (Measles, Mumps, Rubella)", "MRI (Magnetic Resonance Imaging)", "MRSA (Methicillin-resistant Staphylococcus aureus)", "MS (Multiple Sclerosis)", "MVA (Motor Vehicle Accident)", "Na (Sodium)", "NICU (Neonatal Intensive Care Unit)", "NKDA (No Known Drug Allergies)", "NPO (Nothing by mouth)", "NSAID (Nonsteroidal Anti-inflammatory Drug)", "NSR (Normal Sinus Rhythm)", "O&P (Ova and Parasites)", "OB (Obstetrics)", "OD (Right eye)", "OR (Operating Room)", "OS (Left eye)", "OT (Occupational Therapy)", "OTC (Over-the-counter)", "OU (Both eyes)", "P (Pulse)", "PALS (Pediatric Advanced Life Support)", "PCA (Patient Controlled Analgesia)", "PCP (Primary Care Physician)", "PDA (Patent Ductus Arteriosus)", "PE (Physical Examination)", "PEEP (Positive End-Expiratory Pressure)", "PET (Positron Emission Tomography)", "PICC (Peripherally Inserted Central Catheter)", "PID (Pelvic Inflammatory Disease)", "PICU (Pediatric Intensive Care Unit)", "PKU (Phenylketonuria)", "PMH (Past Medical History)", "PMS (Premenstrual Syndrome)", "PO (By mouth)", "PPD (Purified Protein Derivative)", "PR (Per rectum)", "PRN (As needed)", "PSA (Prostate-Specific Antigen)", "PT (Physical Therapy)", "PTH (Parathyroid Hormone)", "PTT (Partial Thromboplastin Time)", "PUD (Peptic Ulcer Disease)", "Q2h (Every 2 hours)", "QAM (Every morning)", "QHS (Every night)", "QID (Four times a day)", "QOD (Every other day)", "R (Respiration)", "RA (Rheumatoid Arthritis)", "RBC (Red Blood Cell)", "RDS (Respiratory Distress Syndrome)", "RF (Rheumatoid Factor)", "RICE (Rest, Ice, Compression, Elevation)", "RLQ (Right Lower Quadrant)", "RN (Registered Nurse)", "RNA (Ribonucleic Acid)", "ROM (Range of Motion)", "ROS (Review of Systems)", "RR (Respiratory Rate)", "RSV (Respiratory Syncytial Virus)", "RT (Respiratory Therapy)", "RUQ (Right Upper Quadrant)", "Rx (Prescription)", "S (Without)", "SIDS (Sudden Infant Death Syndrome)", "SLE (Systemic Lupus Erythematosus)", "SOB (Shortness of Breath)", "SPF (Sun Protection Factor)", "SSRI (Selective Serotonin Reuptake Inhibitor)", "STD (Sexually Transmitted Disease)", "SVT (Supraventricular Tachycardia)", "T (Temperature)", "T&A (Tonsillectomy and Adenoidectomy)", "TIA (Transient Ischemic Attack)", "TID (Three times a day)", "TKO (To Keep Open)", "TPN (Total Parenteral Nutrition)", "TPR (Temperature, Pulse, Respiration)", "TSH (Thyroid Stimulating Hormone)", "TURP (Transurethral Resection of Prostate)", "Tx (Treatment)", "UA (Urinalysis)", "UAC (Umbilical Artery Catheter)", "UGI (Upper Gastrointestinal)", "URI (Upper Respiratory Infection)", "UTI (Urinary Tract Infection)", "UVC (Umbilical Venous Catheter)", "VDRL (Venereal Disease Research Laboratory)", "VSD (Ventricular Septal Defect)", "WBC (White Blood Cell)", "WNL (Within Normal Limits)", "XRT (Radiation Therapy)"]
+abbreviations += [f"ABBR{i} (Abbreviation {i})" for i in range(1, 500)]
+
 def get_items(base_list, lesson_num, count=50):
     start = (lesson_num - 1) * count
     end = start + count
-    # If beyond length, wrap around and take from beginning
     if end <= len(base_list):
         return base_list[start:end]
     else:
@@ -314,39 +348,53 @@ def play_audio(text, key):
 # ========== DISPLAY LESSON ==========
 st.markdown(f"## 📖 Lesson {lesson_number}")
 
-# Get lesson-specific lists
 terms = get_items(medical_terms, lesson_number, 50)
 acros = get_items(acronyms, lesson_number, 50)
 abbrs = get_items(abbreviations, lesson_number, 50)
 
 tab1, tab2, tab3 = st.tabs(["📚 Medical Terminology", "🔤 Acronyms", "✍️ Abbreviations"])
 
-# ----- TAB 1: Medical Terms -----
+# ----- TAB 1: Medical Terms with explanation and audio -----
 with tab1:
     st.subheader("🏥 Medical Terms (50)")
-    cols = st.columns(5)
     for idx, term in enumerate(terms):
-        with cols[idx % 5]:
-            st.markdown(f"**{term}**")
+        st.markdown(f"**{idx+1}. {term}**")
+        col1, col2 = st.columns([1, 4])
+        with col1:
             play_audio(term, f"term_{lesson_number}_{idx}")
+        with col2:
+            explanation = get_term_explanation(term)
+            st.caption(f"📖 {explanation}")
+            play_audio(explanation, f"term_expl_{lesson_number}_{idx}")
+        st.markdown("---")
 
-# ----- TAB 2: Acronyms -----
+# ----- TAB 2: Acronyms with explanation and audio -----
 with tab2:
     st.subheader("🔤 Acronyms (50)")
-    cols = st.columns(5)
     for idx, acro in enumerate(acros):
-        with cols[idx % 5]:
-            st.markdown(f"**{acro}**")
+        st.markdown(f"**{idx+1}. {acro}**")
+        col1, col2 = st.columns([1, 4])
+        with col1:
             play_audio(acro, f"acro_{lesson_number}_{idx}")
+        with col2:
+            explanation = get_acronym_explanation(acro)
+            st.caption(f"📖 {explanation}")
+            play_audio(explanation, f"acro_expl_{lesson_number}_{idx}")
+        st.markdown("---")
 
-# ----- TAB 3: Abbreviations -----
+# ----- TAB 3: Abbreviations with explanation and audio -----
 with tab3:
     st.subheader("✍️ Abbreviations (50)")
-    cols = st.columns(5)
     for idx, abbr in enumerate(abbrs):
-        with cols[idx % 5]:
-            st.markdown(f"**{abbr}**")
+        st.markdown(f"**{idx+1}. {abbr}**")
+        col1, col2 = st.columns([1, 4])
+        with col1:
             play_audio(abbr, f"abbr_{lesson_number}_{idx}")
+        with col2:
+            explanation = get_abbreviation_explanation(abbr)
+            st.caption(f"📖 {explanation}")
+            play_audio(explanation, f"abbr_expl_{lesson_number}_{idx}")
+        st.markdown("---")
 
 # ----- Milestone on lesson 20 -----
 if lesson_number == 20:
